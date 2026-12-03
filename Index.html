@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EventOn — Interactive Event Map</title>
+<style>
+:root{--ink:#2b2118;--cream:#fff8ec;--sun:#f7a928;--tomato:#e0533d;--teal:#1f7a7a;--leaf:#4f9d4a;--plum:#6b3a6e;--muted:#7a6a5a;--line:#eadfcc}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--cream);line-height:1.55}
+a{color:var(--teal)}
+nav{background:var(--ink);position:sticky;top:0;z-index:10}
+nav .wrap{max-width:1100px;margin:auto;display:flex;gap:18px;padding:12px 20px;flex-wrap:wrap;align-items:center}
+nav .brand{color:var(--sun);font-weight:800;letter-spacing:.5px;margin-right:auto}
+nav a.link{color:#fff;text-decoration:none;font-size:.95rem;opacity:.85}
+nav a.link:hover{opacity:1;text-decoration:underline}
+.hero{background:linear-gradient(180deg,#ffb84d 0%,#f7893b 60%,#e0533d 100%);color:#fff}
+.hero-inner{max-width:1100px;margin:0 auto;padding:52px 20px 40px;display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center}
+.hero h1{font-size:3.6rem;margin:0;letter-spacing:-1px;line-height:1}
+.hero .tagline{font-size:1.25rem;margin:14px 0 22px;max-width:520px}
+.hero svg{width:100%;height:auto;display:block}
+.btn{display:inline-block;background:var(--ink);color:#fff;border:none;border-radius:10px;padding:12px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.alt{background:var(--teal)}
+.btn.ghost{background:transparent;border:2px solid #fff}
+section{max-width:1100px;margin:0 auto;padding:52px 20px}
+section + section{border-top:1px solid var(--line)}
+h2{font-size:2rem;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:720px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+.card svg{width:64px;height:64px;margin-bottom:8px}
+.card h3{margin:4px 0 6px}
+.card p{margin:0;color:var(--muted)}
+.step-num{font-weight:800;color:var(--tomato);font-size:.9rem;letter-spacing:1px}
+.map-wrap{display:grid;grid-template-columns:1fr 340px;gap:20px}
+@media(max-width:880px){.map-wrap,.hero-inner{grid-template-columns:1fr}.hero h1{font-size:2.6rem}}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.toolbar input,.toolbar select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.toolbar input{flex:1;min-width:200px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;cursor:pointer;font:inherit;font-size:.9rem}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.mapbox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px;overflow:hidden}
+.mapbox svg{width:100%;height:auto;display:block}
+.pin{cursor:pointer;transition:opacity .25s}
+.pin circle.dot{stroke:#fff;stroke-width:3}
+.pin text.lbl{font-size:12px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.pin text.ico{font-size:13px;font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pin.dim{opacity:.15}
+.pin.sel circle.dot{stroke:var(--ink);stroke-width:4}
+.pin:hover circle.dot{stroke:var(--ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.side{display:flex;flex-direction:column;gap:14px}
+.detail{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;min-height:250px}
+.detail h3{margin:0 0 4px;font-size:1.35rem}
+.detail .meta{color:var(--muted);font-size:.92rem;margin:6px 0}
+.detail ul{padding-left:18px;margin:8px 0}
+.tag{display:inline-block;font-size:.75rem;padding:3px 9px;border-radius:999px;background:var(--cream);border:1px solid var(--line);margin:0 4px 4px 0;color:var(--muted)}
+.tag.acc{background:#e4f3f3;border-color:#bfe0e0;color:var(--teal)}
+.hint{color:var(--muted);font-size:.95rem;margin-top:30px;text-align:center}
+.list{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.item:hover,.item.sel{border-color:var(--teal);background:#f1fbfa}
+.item small{color:var(--muted);display:block}
+.fav{background:none;border:none;font-size:1.3rem;cursor:pointer;color:#c9b8a0;padding:2px 4px;line-height:1}
+.fav.on{color:var(--tomato)}
+.empty{color:var(--muted);padding:12px;text-align:center}
+.days{display:flex;gap:8px;margin-bottom:16px}
+.sched{display:grid;gap:10px}
+.sched .row{display:grid;grid-template-columns:120px 1fr auto;gap:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;align-items:center}
+.sched .time{font-weight:700;color:var(--tomato)}
+.sched .where{color:var(--muted);font-size:.9rem}
+.banner{background:#fff3d6;border:1px solid #f3d27a;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}
+.banner button{background:none;border:none;cursor:pointer;font-size:1.2rem;line-height:1}
+.access{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.access div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.access strong{display:block;margin-bottom:4px}
+.need{background:var(--ink);color:#f3e7d3;border-radius:18px;padding:30px}
+.need h2{color:var(--sun)}
+.need .sub{color:#e6d6bd}
+footer{background:var(--ink);color:#f3e7d3;padding:28px 20px;text-align:center;font-size:.92rem}
+footer a{color:var(--sun)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <span class="brand">EventOn</span>
+    <a class="link" href="#overview">Overview</a>
+    <a class="link" href="#how">How it works</a>
+    <a class="link" href="#map">Find vendors</a>
+    <a class="link" href="#schedule">Schedule</a>
+    <a class="link" href="#access">Accessibility</a>
+    <a class="link" href="#organizers">For organizers</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <h1>EventOn</h1>
+      <p class="tagline">Find every vendor, stage and service at your event in seconds, not wandering-around minutes.</p>
+      <a class="btn" href="#map">Explore the map</a>
+      <a class="btn ghost" href="#schedule" style="margin-left:8px">See the schedule</a>
+    </div>
+    <svg viewBox="0 0 460 340" role="img" aria-label="Illustration of a festival at sunset with a ferris wheel and striped tents">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#ff9a6b"/>
+        </linearGradient>
+      </defs>
+      <rect width="460" height="340" rx="22" fill="url(#sky)"/>
+      <circle cx="372" cy="84" r="36" fill="#fff4c2"/>
+      <g fill="none" stroke="#fff" stroke-width="6">
+        <circle cx="130" cy="150" r="90"/>
+        <path d="M130 150L220 150M130 150L193.6 213.6M130 150L130 240M130 150L66.4 213.6M130 150L40 150M130 150L66.4 86.4M130 150L130 60M130 150L193.6 86.4" stroke-width="3"/>
+      </g>
+      <g fill="#ffffff" stroke="#7a3b2e" stroke-width="2">
+        <circle cx="220" cy="150" r="9"/><circle cx="193.6" cy="213.6" r="9"/><circle cx="130" cy="240" r="9"/>
+        <circle cx="66.4" cy="213.6" r="9"/><circle cx="40" cy="150" r="9"/><circle cx="66.4" cy="86.4" r="9"/>
+        <circle cx="130" cy="60" r="9"/><circle cx="193.6" cy="86.4" r="9"/>
+      </g>
+      <path d="M118 240L104 300M142 240L156 300" stroke="#7a3b2e" stroke-width="4"/>
+      <rect x="0" y="292" width="460" height="48" fill="#3e8e5a"/>
+      <polygon points="232,300 282,206 332,300" fill="#e0533d"/>
+      <path d="M257 300L282 206L307 300" fill="#fff" opacity=".85"/>
+      <polygon points="312,300 366,214 420,300" fill="#1f7a7a"/>
+      <path d="M337 300L366 214L395 300" fill="#fff" opacity=".85"/>
+      <g fill="#fff8d6">
+        <circle cx="30" cy="40" r="4"/><circle cx="70" cy="28" r="4"/><circle cx="110" cy="44" r="4"/>
+        <circle cx="150" cy="26" r="4"/><circle cx="190" cy="42" r="4"/><circle cx="230" cy="30" r="4"/>
+        <circle cx="270" cy="46" r="4"/><circle cx="310" cy="26" r="4"/><circle cx="350" cy="40" r="4"/><circle cx="420" cy="30" r="4"/>
+      </g>
+      <path d="M30 40Q110 70 190 42T350 40" fill="none" stroke="#7a3b2e" stroke-width="1.5" opacity=".5"/>
+    </svg>
+  </div>
+</header>
+
+<section id="overview">
+  <h2>Overview</h2>
+  <p class="sub">EventOn is an interactive event-mapping application designed to help attendees easily navigate festivals, fairs, conferences, markets, and community events.</p>
+  <div class="grid3">
+    <div class="card">
+      <h3>For attendees</h3>
+      <p>Search or filter vendors by name, category, product, or food type, then select a spot to see exactly where it sits on the map.</p>
+    </div>
+    <div class="card">
+      <h3>For organizers</h3>
+      <p>Upload a venue map, place vendors, food trucks, booths, restrooms, stages, and parking, and keep details current in one place.</p>
+    </div>
+    <div class="card">
+      <h3>Why it matters</h3>
+      <p>Printed maps and basic vendor lists are hard to update and hard to use at large venues. EventOn replaces them with a map people can actually search.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p class="sub">Three steps from venue map to a vendor found in seconds.</p>
+  <div class="grid3">
+    <div class="card">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="48" height="44" rx="6" fill="#fff3d6" stroke="#f7a928" stroke-width="3"/><path d="M16 22l10 8 8-10 14 12" fill="none" stroke="#e0533d" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="30" r="3" fill="#1f7a7a"/></svg>
+      <div class="step-num">STEP 1</div>
+      <h3>Upload the venue map</h3>
+      <p>Organizers add the floor plan or grounds map as the base layer.</p>
+    </div>
+    <div class="card">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6c-9 0-16 7-16 16 0 12 16 36 16 36s16-24 16-36c0-9-7-16-16-16z" fill="#e0533d"/><circle cx="32" cy="22" r="6" fill="#fff"/></svg>
+      <div class="step-num">STEP 2</div>
+      <h3>Place vendors and services</h3>
+      <p>Add each vendor with its category, menu, hours, booth number, and contact details.</p>
+    </div>
+    <div class="card">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="28" cy="28" r="16" fill="#e4f3f3" stroke="#1f7a7a" stroke-width="4"/><path d="M40 40l14 14" stroke="#1f7a7a" stroke-width="5" stroke-linecap="round"/><path d="M20 28h16" stroke="#f7a928" stroke-width="3" stroke-linecap="round"/></svg>
+      <div class="step-num">STEP 3</div>
+      <h3>Attendees find it fast</h3>
+      <p>Search or filter, tap a result, and see its exact position on the map.</p>
+    </div>
+  </div>
+</section>
+
+<section id="map">
+  <h2>Interactive event map</h2>
+  <p class="sub">Try it: search for “taco”, filter by category, tap a pin or list item, or save favorites with the heart.</p>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search by name, product, or food type…" aria-label="Search vendors">
+    <select id="cat" aria-label="Filter by category">
+      <option value="All">All categories</option>
+      <option>Food</option><option>Vendor</option><option>Service</option><option>Stage</option><option>Parking</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="map-wrap">
+    <div>
+      <div class="mapbox">
+        <svg id="map" viewBox="0 0 800 460" role="img" aria-label="Event venue map"></svg>
+      </div>
+      <div class="legend">
+        <span style="--c:#e0533d">Food</span>
+        <span style="--c:#1f7a7a">Vendor</span>
+        <span style="--c:#6b3a6e">Service</span>
+        <span style="--c:#f7a928">Stage</span>
+        <span style="--c:#4f9d4a">Parking</span>
+      </div>
+    </div>
+    <div class="side">
+      <div class="detail" id="detail"></div>
+      <div class="list" id="list" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="schedule">
+  <h2>Event schedule & announcements</h2>
+  <p class="sub">Attendees can check what is happening and where, and see updates when plans change.</p>
+  <div id="banners"></div>
+  <div class="days" id="days"></div>
+  <div class="sched" id="sched"></div>
+</section>
+
+<section id="access">
+  <h2>Accessibility</h2>
+  <p class="sub">Accessibility details appear right on the map so attendees can plan their route before they leave home.</p>
+  <div class="access">
+    <div><strong>Step-free routes</strong>Mark paths that are wheelchair and stroller friendly.</div>
+    <div><strong>Accessible restrooms</strong>Locate accessible facilities and see which are nearest to the stage.</div>
+    <div><strong>Quiet areas</strong>Highlight low-noise spots, sensory breaks, and first aid.</div>
+    <div><strong>Real-time updates</strong>When a vendor moves or closes, the map and listings change right away.</div>
+  </div>
+</section>
+
+<section id="organizers">
+  <div class="need">
+    <h2>Business need</h2>
+    <p class="sub">EventOn needs a user-friendly web or mobile application that lets event organizers create and manage interactive event maps. Organizers upload a venue map, add and position vendors or food trucks, assign categories, and include names, descriptions, menus, operating hours, booth numbers, and contact information. Attendees can search by name, category, product, or food type, and the app can also offer schedules, announcements, favorite-vendor lists, accessibility information, and live updates when locations or activities change.</p>
+  </div>
+</section>
+
+<footer>
+  <div>EventOn · Interactive event maps for festivals, fairs, and markets</div>
+  <div style="margin-top:8px">Project page: <a href="https://github.com/rnunez1/Chapter-3-lab2-travel/deployments/github-pages">github.com/rnunez1/Chapter-3-lab2-travel/deployments/github-pages</a></div>
+</footer>
+
+<script>
+const GROUP_COLOR = {Food:"#e0533d", Vendor:"#1f7a7a", Service:"#6b3a6e", Stage:"#f7a928", Parking:"#4f9d4a"};
+const GROUP_ICON  = {Food:"F", Vendor:"V", Service:"S", Stage:"★", Parking:"P"};
+const GROUPS = ["Food","Vendor","Service","Stage","Parking"];
+
+const places = [
+  {id:"v1", name:"Smoky Pit BBQ", group:"Food", kind:"Food truck", products:"brisket, pulled pork, ribs, mac and cheese", booth:"FT-01", hours:"11:00 AM – 9:00 PM", phone:"(615) 555-0142", desc:"Slow-smoked meats and sides, cooked on site all day.", menu:["Brisket sandwich · $12","Pulled pork plate · $14","Mac & cheese · $5"], access:true, x:110, y:120},
+  {id:"v2", name:"Taco Verde", group:"Food", kind:"Food truck", products:"tacos, horchata, vegetarian and vegan options", booth:"FT-02", hours:"10:30 AM – 8:30 PM", phone:"(615) 555-0177", desc:"Street-style tacos with a full vegetarian menu.", menu:["Al pastor taco · $4","Veggie taco · $4","Horchata · $3"], access:true, x:110, y:300},
+  {id:"v3", name:"Sweet Crumbs Bakery", group:"Food", kind:"Food booth", products:"pastries, cakes, gluten-free cookies", booth:"B-12", hours:"9:00 AM – 6:00 PM", phone:"(615) 555-0163", desc:"Fresh pastries baked each morning, with gluten-free options.", menu:["Croissant · $4","GF chocolate chip cookie · $3","Slice of cake · $6"], access:false, x:300, y:120},
+  {id:"v4", name:"Bloom & Brew", group:"Vendor", kind:"Booth", products:"coffee, tea, handmade candles", booth:"B-07", hours:"9:00 AM – 7:00 PM", phone:"(615) 555-0119", desc:"Local roasted coffee and hand-poured candles.", menu:["Cold brew · $5","Chai latte · $4.50"], access:true, x:300, y:300},
+  {id:"v5", name:"Gem & Silver Co.", group:"Vendor", kind:"Booth", products:"jewelry, sterling silver, beads", booth:"B-03", hours:"10:00 AM – 8:00 PM", phone:"(615) 555-0188", desc:"Handcrafted silver jewelry and custom beadwork.", menu:[], access:true, x:470, y:120},
+  {id:"v6", name:"Pedal Repair Lab", group:"Service", kind:"Bike repair", products:"bike repair, tune-ups, tire patches", booth:"SV-02", hours:"10:00 AM – 5:00 PM", phone:"(615) 555-0100", desc:"Quick tune-ups and flat repairs while you enjoy the fair.", menu:["Tune-up · $30","Flat repair · $12"], access:false, x:470, y:300},
+  {id:"s1", name:"Main Stage", group:"Stage", kind:"Stage", products:"live music, talks, performances", booth:"STG-1", hours:"Schedule varies", phone:"", desc:"The main performance stage, with step-free seating along the east side.", menu:[], access:true, x:640, y:200},
+  {id:"s2", name:"Accessible Restrooms", group:"Service", kind:"Restrooms", products:"accessible restrooms, baby changing", booth:"WC-1", hours:"Open all day", phone:"", desc:"Accessible restroom block beside the info booth.", menu:[], access:true, x:400, y:400},
+  {id:"s3", name:"Info Booth", group:"Service", kind:"Information", products:"maps, lost and found, wristbands", booth:"INFO", hours:"9:00 AM – 9:00 PM", phone:"(615) 555-0100", desc:"Staff can answer questions and help you plan your route.", menu:[], access:true, x:400, y:230},
+  {id:"s4", name:"First Aid", group:"Service", kind:"First aid", products:"first aid, quiet room", booth:"FA-1", hours:"Open all day", phone:"(615) 555-0911", desc:"Medical staff on site. Quiet room available for sensory breaks.", menu:[], access:true, x:680, y:380},
+  {id:"p1", name:"North Lot Parking", group:"Parking", kind:"Parking", products:"parking, accessible spaces, drop-off", booth:"P-N", hours:"Open all day", phone:"", desc:"Accessible spaces are near the north gate.", menu:[], access:true, x:690, y:60}
+];
+
+const state = {group:"All", query:"", favOnly:false, selected:null, favs:new Set()};
+const svgNS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function matches(p){
+  const q = state.query.trim().toLowerCase();
+  const inQ = !q || [p.name,p.products,p.desc,p.kind,p.booth].join(" ").toLowerCase().includes(q);
+  const inG = state.group === "All" || p.group === state.group;
+  const inF = !state.favOnly || state.favs.has(p.id);
+  return inQ && inG && inF;
+}
+
+function drawBase(){
+  const svg = $("map");
+  svg.innerHTML = `
+    <rect x="0" y="0" width="800" height="460" rx="14" fill="#eef6e4"/>
+    <rect x="60" y="60" width="290" height="300" rx="10" fill="#fbf1dc" stroke="#e5d3ad" stroke-dasharray="6 6"/>
+    <rect x="260" y="60" width="0" height="0"/>
+    <path d="M60 230H700M250 60V360M420 60V460M560 60V460" stroke="#ffffff" stroke-width="16" fill="none"/>
+    <path d="M60 230H700M250 60V360M420 60V460M560 60V460" stroke="#e8dcc2" stroke-width="2" fill="none" stroke-dasharray="2 8"/>
+    <circle cx="640" cy="200" r="58" fill="#f9e3b5" opacity=".6"/>
+    <text x="30" y="30" font-size="13" fill="#7a6a5a" font-weight="600">NORTH ↑</text>
+    <g id="pins"></g>`;
+}
+
+function renderMap(){
+  $("pins").innerHTML = places.map(p => {
+    const dim = matches(p) ? "" : " dim";
+    const sel = state.selected === p.id ? " sel" : "";
+    return `<g class="pin${dim}${sel}" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}">
+      <circle class="dot" cx="${p.x}" cy="${p.y}" r="${state.selected===p.id?20:17}" fill="${GROUP_COLOR[p.group]}"/>
+      <text class="ico" x="${p.x}" y="${p.y}">${GROUP_ICON[p.group]}</text>
+      <text class="lbl" x="${p.x}" y="${p.y+34}" text-anchor="middle">${esc(p.name)}</text>
+    </g>`;
+  }).join("");
+  document.querySelectorAll(".pin").forEach(g => {
+    g.addEventListener("click", () => select(g.dataset.id));
+    g.addEventListener("keydown", e => { if (e.key === "Enter") select(g.dataset.id); });
+  });
+}
+
+function renderChips(){
+  const opts = ["All", ...GROUPS];
+  $("chips").innerHTML = opts.map(o =>
+    `<button class="chip${state.group===o?" on":""}" data-g="${o}">${o}</button>`).join("")
+    + `<button class="chip${state.favOnly?" on":""}" data-fav="1">♥ Favorites (${state.favs.size})</button>`;
+  $("chips").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { state.group = b.dataset.g; $("cat").value = b.dataset.g; refresh(); });
+  $("chips").querySelector("[data-fav]").onclick = () => { state.favOnly = !state.favOnly; refresh(); };
+}
+
+function renderList(){
+  const items = places.filter(matches);
+  $("list").innerHTML = items.length ? items.map(p => `
+    <div class="item${state.selected===p.id?" sel":""}" data-id="${p.id}">
+      <div><strong>${esc(p.name)}</strong><small>${esc(p.kind)} · Booth ${esc(p.booth)}</small></div>
+      <button class="fav${state.favs.has(p.id)?" on":""}" data-fav="${p.id}" aria-label="Save ${esc(p.name)} to favorites" title="Save to favorites">♥</button>
+    </div>`).join("") : `<div class="empty">No matches. Try another word or category.</div>`;
+  $("list").querySelectorAll(".item").forEach(el => el.onclick = e => {
+    if (e.target.closest(".fav")) return;
+    select(el.dataset.id);
+  });
+  $("list").querySelectorAll(".fav").forEach(b => b.onclick = e => { e.stopPropagation(); toggleFav(b.dataset.fav); });
+}
+
+function renderDetail(){
+  const p = places.find(x => x.id === state.selected);
+  if (!p){
+    $("detail").innerHTML = `<h3>Find a spot</h3><p class="meta">Tap a pin on the map or pick a result from the list to see its details, hours, menu, and position.</p>`;
+    return;
+  }
+  $("detail").innerHTML = `
+    <span class="tag" style="background:${GROUP_COLOR[p.group]};color:#fff;border-color:transparent">${esc(p.group)}</span>
+    ${p.access ? '<span class="tag acc">♿ Accessible</span>' : ''}
+    <h3>${esc(p.name)}</h3>
+    <div class="meta">${esc(p.kind)} · Booth ${esc(p.booth)}</div>
+    <p>${esc(p.desc)}</p>
+    <div class="meta"><strong>Hours:</strong> ${esc(p.hours)}${p.phone ? `<br><strong>Phone:</strong> ${esc(p.phone)}` : ""}</div>
+    <div class="meta"><strong>Products:</strong> ${esc(p.products)}</div>
+    ${p.menu.length ? `<strong>Menu</strong><ul>${p.menu.map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
+    <button class="btn ${state.favs.has(p.id) ? "" : "alt"}" data-fav="${p.id}">${state.favs.has(p.id) ? "♥ Saved to favorites" : "♡ Save to favorites"}</button>`;
+  $("detail").querySelector("[data-fav]").onclick = () => toggleFav(p.id);
+}
+
+function select(id){
+  state.selected = id;
+  refresh();
+  const el = document.querySelector(`#list .item[data-id="${id}"]`);
+  if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
+}
+
+function toggleFav(id){
+  state.favs.has(id) ? state.favs.delete(id) : state.favs.add(id);
+  refresh();
+}
+
+function refresh(){
+  renderChips(); renderMap(); renderList(); renderDetail();
+}
+
+$("q").addEventListener("input", e => { state.query = e.target.value; refresh(); });
+$("cat").addEventListener("change", e => { state.group = e.target.value; refresh(); });
+
+// Schedule & announcements
+const days = [
+  {label:"Saturday", events:[
+    {t:"9:30 AM", title:"Gates open & info booth opens", where:"Info Booth"},
+    {t:"11:00 AM", title:"Pedal Repair Lab tune-up hour", where:"Service area SV-02"},
+    {t:"1:00 PM", title:"Live music: Local Strings", where:"Main Stage"},
+    {t:"4:00 PM", title:"Artisan jewelry demo", where:"Gem & Silver Co., B-03"},
+    {t:"7:30 PM", title:"Headline set", where:"Main Stage"}
+  ]},
+  {label:"Sunday", events:[
+    {t:"10:00 AM", title:"Farmers market hour", where:"Bakery row, B-12"},
+    {t:"12:30 PM", title:"Food truck cook-off", where:"Food trucks, FT-01 & FT-02"},
+    {t:"3:00 PM", title:"Community talk (moved from Stage 2)", where:"Main Stage"},
+    {t:"6:00 PM", title:"Closing ceremony", where:"Main Stage"}
+  ]}
+];
+const announcements = [
+  "Update: the 3:00 PM community talk moved to the Main Stage.",
+  "Parking: accessible spaces are near the north gate. Drop-off is open all day."
+];
+let activeDay = 0;
+
+function renderSchedule(){
+  $("days").innerHTML = days.map((d,i) =>
+    `<button class="chip${i===activeDay?" on":""}" data-d="${i}">${d.label}</button>`).join("");
+  $("days").querySelectorAll("[data-d]").forEach(b => b.onclick = () => { activeDay = +b.dataset.d; renderSchedule(); });
+  $("sched").innerHTML = days[activeDay].events.map(ev => `
+    <div class="row">
+      <div class="time">${ev.t}</div>
+      <div><strong>${esc(ev.title)}</strong><div class="where">${esc(ev.where)}</div></div>
+      <button class="chip" data-where="${esc(ev.where)}" title="Show on map">Map</button>
+    </div>`).join("");
+  $("sched").querySelectorAll("[data-where]").forEach(b => b.onclick = () => {
+    const w = b.dataset.where.toLowerCase();
+    const hit = places.find(p => w.includes(p.name.toLowerCase().split(" ")[0]) || p.name.toLowerCase().includes(w.split(",")[0].toLowerCase()));
+    if (hit){ state.selected = hit.id; state.group = "All"; $("cat").value = "All"; refresh(); $("map").scrollIntoView({behavior:"smooth", block:"center"}); }
+  });
+}
+
+function renderBanners(){
+  $("banners").innerHTML = announcements.map((a,i) =>
+    `<div class="banner"><span>📢 ${esc(a)}</span><button aria-label="Dismiss" data-i="${i}">×</button></div>`).join("");
+  $("banners").querySelectorAll("button").forEach(b => b.onclick = () => { announcements.splice(+b.dataset.i,1); renderBanners(); });
+}
+
+drawBase();
+refresh();
+renderSchedule();
+renderBanners();
+</script>
+</body>
+</html>
