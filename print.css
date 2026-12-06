@@ -1,0 +1,110 @@
+/* print.css - printed take-to-the-event version of the EventOn page.
+   Linked with media="print", so it only applies on paper. */
+
+@page { margin: 2cm; }
+
+/* Screen-only furniture: navigation, calls to action, interactive controls. */
+nav,
+.hero .btn,
+.btn,
+.chips,
+.toolbar,
+.days,
+.fav,
+.banner button,
+#inquiry,
+#contact .sub,
+.hint {
+  display: none;
+}
+
+body {
+  background: #fff;
+  color: #000;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 12pt;
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* Flatten the coloured panels so they do not burn ink. */
+.hero,
+.need,
+.card,
+.access div,
+.detail,
+.item,
+.mapbox {
+  background: #fff;
+  color: #000;
+  border: 1px solid #999;
+}
+
+.hero { border: none; }
+.hero h1 { font-size: 28pt; }
+.hero .tagline { font-size: 12pt; font-weight: normal; }
+.need h2, .need .sub { color: #000; }
+
+section {
+  padding: 0 0 18pt;
+  page-break-inside: avoid;
+}
+
+h2 { font-size: 17pt; margin-top: 14pt; }
+h3 { font-size: 13pt; }
+
+/* Lay the map and its listings out one above the other on paper. */
+.map-wrap,
+.hero-inner,
+.grid3,
+.access {
+  display: block;
+}
+
+.list {
+  max-height: none;
+  overflow: visible;
+}
+
+.card,
+.access div,
+.item {
+  margin-bottom: 8pt;
+  page-break-inside: avoid;
+}
+
+/* The schedule is the part people actually carry around. */
+.sched-table {
+  page-break-inside: auto;
+  border: 1px solid #000;
+}
+
+.sched-table th,
+.sched-table td {
+  border: 1px solid #666;
+  background: #fff !important;
+}
+
+.sched-table thead th {
+  background: #e8e8e8 !important;
+  color: #000;
+}
+
+.sched-table tr { page-break-inside: avoid; }
+
+/* Spell out link destinations, since a printed page cannot be clicked. */
+a { color: #000; text-decoration: underline; }
+
+footer a::after,
+#overview a::after {
+  content: " (" attr(href) ")";
+  font-size: 9pt;
+  word-break: break-all;
+}
+
+footer {
+  background: #fff;
+  color: #000;
+  border-top: 1px solid #000;
+  padding-top: 8pt;
+}
